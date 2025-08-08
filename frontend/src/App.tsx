@@ -6,14 +6,18 @@ const App: React.FC = () => {
   const [result, setResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scaledImage, setScaledImage] = useState<string | null>(null);
+  const [originalImage, setOriginalImage] = useState<string | null>(null);
 
   const handleSubmit = async (imageData: string) => {
     setLoading(true);
     setError(null);
     setResult(null);
+    setScaledImage(null);
+    setOriginalImage(imageData);
 
     try {
-      const response = await fetch('/api/predict', {
+      const response = await fetch('http://shardblade:5000/predict', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -27,6 +31,7 @@ const App: React.FC = () => {
 
       const data = await response.json();
       setResult(data.prediction || 'No prediction received');
+      setScaledImage(data.scaled_image || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -59,6 +64,18 @@ const App: React.FC = () => {
         {result && (
           <div className="result">
             <h2>Prediction: {result}</h2>
+            {originalImage && scaledImage && (
+              <div className="image-comparison">
+                <div className="image-container">
+                  <h3>Original Drawing</h3>
+                  <img src={originalImage} alt="Original drawing" className="comparison-image" />
+                </div>
+                <div className="image-container">
+                  <h3>Model Input (28x28)</h3>
+                  <img src={scaledImage} alt="Scaled input" className="comparison-image scaled" />
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

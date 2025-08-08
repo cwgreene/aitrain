@@ -43,15 +43,15 @@ def load_model():
     global model
     try:
         # Try to load pre-trained model
-        model = eqx.tree_deserialise_leaves("model.eqx", CNN(jax.random.PRNGKey(0)))
+        model = eqx.tree_deserialise_leaves("../model_trained.eqx", CNN(jax.random.PRNGKey(0)))
         print("Loaded pre-trained model")
     except:
         # If no saved model, create a new one (you'd need to train it)
         print("No saved model found, creating new model (untrained)")
         model = CNN(jax.random.PRNGKey(0))
 
-def preprocess_image(image_data: str) -> np.ndarray:
-    """Convert base64 image to 28x28 grayscale array"""
+def preprocess_image(image_data: str) -> tuple[np.ndarray, str]:
+    """Convert base64 image to 28x28 grayscale array and return both array and scaled image as base64"""
     # Remove data URL prefix
     if image_data.startswith('data:image'):
         image_data = image_data.split(',')[1]
@@ -66,10 +66,16 @@ def preprocess_image(image_data: str) -> np.ndarray:
     image = image.convert('L')
     
     # Resize to 28x28
-    image = image.resize((28, 28), Image.Resampling.LANCZOS)
+    image_28x28 = image.resize((28, 28), Image.Resampling.LANCZOS)
+    
+    # Convert scaled image to base64 for frontend display
+    scaled_image_buffer = io.BytesIO()
+    image_28x28.save(scaled_image_buffer, format='PNG')
+    scaled_image_base64 = base64.b64encode(scaled_image_buffer.getvalue()).decode()
+    scaled_image_data_url = f"data:image/png;base64,{scaled_image_base64}"
     
     # Convert to numpy array and normalize
-    image_array = np.array(image)
+    image_array = np.array(image_28x28)
     
     # Invert colors (MNIST expects white digits on black background)
     image_array = 255 - image_array
@@ -80,10 +86,18 @@ def preprocess_image(image_data: str) -> np.ndarray:
     # Add channel dimension: (28, 28) -> (1, 28, 28)
     image_array = image_array[np.newaxis, ...]
     
-    return image_array
+    return image_array, scaled_image_data_url
 
-@app.route('/api/predict', methods=['POST'])
+@app.route('/predict', methods=['POST', 'OPTIONS'])
 def predict():
+    # Handle OPTIONS preflight request
+    if request.method == 'OPTIONS':
+        response = jsonify({})
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type')
+        response.headers.add('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        return response
+    
     try:
         data = request.get_json()
         
@@ -91,7 +105,7 @@ def predict():
             return jsonify({'error': 'No image data provided'}), 400
         
         # Preprocess the image
-        image_array = preprocess_image(data['image'])
+        image_array, scaled_image_url = preprocess_image(data['image'])
         
         # Convert to JAX array
         image_jax = jnp.array(image_array)
@@ -107,7 +121,8 @@ def predict():
         return jsonify({
             'prediction': predicted_digit,
             'confidence': confidence,
-            'probabilities': probabilities.tolist()
+            'probabilities': probabilities.tolist(),
+            'scaled_image': scaled_image_url
         })
     
     except Exception as e:
