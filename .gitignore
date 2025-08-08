@@ -2,3 +2,4 @@ node_modules
 data
 MNIST/
 model_trained.eqx
+__pycache__

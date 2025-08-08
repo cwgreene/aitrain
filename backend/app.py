@@ -1,5 +1,7 @@
 import base64
 import io
+import sys
+from pathlib import Path
 import numpy as np
 from PIL import Image
 from flask import Flask, request, jsonify
@@ -8,32 +10,13 @@ import jax
 import jax.numpy as jnp
 import equinox as eqx
 
+# Add model directory to path
+sys.path.append(str(Path(__file__).parent.parent / 'model'))
+from cnn_model import CNN
+
 app = Flask(__name__)
 CORS(app)  # Enable CORS for React frontend
 
-# Define the CNN model (same as in training script)
-class CNN(eqx.Module):
-    layers: list
-
-    def __init__(self, key):
-        key1, key2, key3, key4 = jax.random.split(key, 4)
-        self.layers = [
-            eqx.nn.Conv2d(1, 3, kernel_size=4, key=key1),
-            eqx.nn.MaxPool2d(kernel_size=2),
-            jax.nn.relu,
-            jnp.ravel,
-            eqx.nn.Linear(1728, 512, key=key2),
-            jax.nn.sigmoid,
-            eqx.nn.Linear(512, 64, key=key3),
-            jax.nn.relu,
-            eqx.nn.Linear(64, 10, key=key4),
-            jax.nn.log_softmax,
-        ]
-
-    def __call__(self, x):
-        for layer in self.layers:
-            x = layer(x)
-        return x
 
 # Global model variable
 model = None
