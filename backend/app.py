@@ -61,6 +61,7 @@ def preprocess_image(image_data: str) -> tuple[np.ndarray, str]:
     
     # Open with PIL
     image = Image.open(io.BytesIO(image_bytes))
+    print(image)
     
     # Convert to grayscale
     image = image.convert('L')
@@ -76,15 +77,20 @@ def preprocess_image(image_data: str) -> tuple[np.ndarray, str]:
     
     # Convert to numpy array and normalize
     image_array = np.array(image_28x28)
+    print(f"Original image stats: min={image_array.min()}, max={image_array.max()}, mean={image_array.mean():.3f}")
     
-    # Invert colors (MNIST expects white digits on black background)
+    # Check if inversion is needed - try both ways
+    # For debugging: try without inversion first
     image_array = 255 - image_array
+    print(image_array)
     
     # Normalize to [-1, 1] (same as training)
     image_array = (image_array / 255.0 - 0.5) / 0.5
+    print(f"Normalized image stats: min={image_array.min():.3f}, max={image_array.max():.3f}, mean={image_array.mean():.3f}")
     
     # Add channel dimension: (28, 28) -> (1, 28, 28)
     image_array = image_array[np.newaxis, ...]
+    print(f"Final shape: {image_array.shape}")
     
     return image_array, scaled_image_data_url
 
@@ -112,11 +118,14 @@ def predict():
         
         # Make prediction
         prediction_logits = model(image_jax)
+        print(f"Prediction logits: {prediction_logits}")
         predicted_digit = int(jnp.argmax(prediction_logits))
+        print(f"Predicted digit: {predicted_digit}")
         
         # Get confidence scores
         probabilities = jnp.exp(prediction_logits)  # Convert from log-softmax
         confidence = float(jnp.max(probabilities))
+        print(f"Confidence: {confidence:.3f}, All probs: {probabilities}")
         
         return jsonify({
             'prediction': predicted_digit,

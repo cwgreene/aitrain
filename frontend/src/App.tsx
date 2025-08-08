@@ -4,6 +4,7 @@ import './App.css';
 
 const App: React.FC = () => {
   const [result, setResult] = useState<string | null>(null);
+  const [probabilities, setProbabilities] = useState<number[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scaledImage, setScaledImage] = useState<string | null>(null);
@@ -13,6 +14,7 @@ const App: React.FC = () => {
     setLoading(true);
     setError(null);
     setResult(null);
+    setProbabilities(null);
     setScaledImage(null);
     setOriginalImage(imageData);
 
@@ -31,6 +33,7 @@ const App: React.FC = () => {
 
       const data = await response.json();
       setResult(data.prediction || 'No prediction received');
+      setProbabilities(data.probabilities || null);
       setScaledImage(data.scaled_image || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
@@ -64,6 +67,27 @@ const App: React.FC = () => {
         {result && (
           <div className="result">
             <h2>Prediction: {result}</h2>
+            
+            {probabilities && (
+              <div className="probabilities">
+                <h3>All Digit Probabilities:</h3>
+                <div className="probability-bars">
+                  {probabilities.map((prob, index) => (
+                    <div key={index} className="probability-item">
+                      <span className="digit-label">{index}:</span>
+                      <div className="probability-bar">
+                        <div 
+                          className="probability-fill"
+                          style={{ width: `${(prob * 100)}%` }}
+                        ></div>
+                      </div>
+                      <span className="probability-value">{(prob * 100).toFixed(1)}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
             {originalImage && scaledImage && (
               <div className="image-comparison">
                 <div className="image-container">

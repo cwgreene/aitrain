@@ -32,7 +32,7 @@ def load_idx_labels(filename):
 # Hyperparameters
 BATCH_SIZE = 64
 LEARNING_RATE = 3e-4
-STEPS = 10
+STEPS = 900
 PRINT_EVERY = 30
 SEED = 5678
 
