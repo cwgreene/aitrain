@@ -34,7 +34,7 @@ const App: React.FC = () => {
       }
 
       const data = await response.json();
-      setResult(data.prediction || 'No prediction received');
+      setResult(data.prediction !== undefined ? data.prediction.toString() : 'No prediction received');
       setProbabilities(data.probabilities || null);
       setScaledImage(data.scaled_image || null);
     } catch (err) {
