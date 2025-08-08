@@ -27,9 +27,31 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   padding: 40px 20px;
   gap: 30px;
+}
+
+.main-content {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  max-width: 1200px;
+}
+
+.input-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.results-section {
+  flex: 1;
+  max-width: 500px;
+  min-height: 400px;
 }
 
 .drawing-canvas-container {
@@ -269,4 +291,15 @@
   font-size: 12px;
   font-weight: bold;
   color: #333;
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    flex-direction: column;
+    gap: 20px;
+  }
+  
+  .results-section {
+    max-width: 100%;
+  }
 }

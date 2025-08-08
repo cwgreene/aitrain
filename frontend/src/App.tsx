@@ -63,58 +63,65 @@ const App: React.FC = () => {
       
       <main className="App-main">
         <SampleButtons onSampleSelect={handleSampleSelect} />
-        <DrawingCanvas onSubmit={handleSubmit} externalImageData={sampleImageData} />
         
-        {loading && (
-          <div className="loading">
-            <p>Analyzing your drawing...</p>
-          </div>
-        )}
-        
-        {error && (
-          <div className="error">
-            <p>Error: {error}</p>
-          </div>
-        )}
-        
-        {result && (
-          <div className="result">
-            <h2>Prediction: {result}</h2>
+        <div className="main-content">
+          <div className="input-section">
+            <DrawingCanvas onSubmit={handleSubmit} externalImageData={sampleImageData} />
             
-            {probabilities && (
-              <div className="probabilities">
-                <h3>All Digit Probabilities:</h3>
-                <div className="probability-bars">
-                  {probabilities.map((prob, index) => (
-                    <div key={index} className="probability-item">
-                      <span className="digit-label">{index}:</span>
-                      <div className="probability-bar">
-                        <div 
-                          className="probability-fill"
-                          style={{ width: `${(prob * 100)}%` }}
-                        ></div>
-                      </div>
-                      <span className="probability-value">{(prob * 100).toFixed(1)}%</span>
+            {loading && (
+              <div className="loading">
+                <p>Analyzing your drawing...</p>
+              </div>
+            )}
+            
+            {error && (
+              <div className="error">
+                <p>Error: {error}</p>
+              </div>
+            )}
+          </div>
+          
+          <div className="results-section">
+            {result && (
+              <div className="result">
+                <h2>Prediction: {result}</h2>
+                
+                {probabilities && (
+                  <div className="probabilities">
+                    <h3>All Digit Probabilities:</h3>
+                    <div className="probability-bars">
+                      {probabilities.map((prob, index) => (
+                        <div key={index} className="probability-item">
+                          <span className="digit-label">{index}:</span>
+                          <div className="probability-bar">
+                            <div 
+                              className="probability-fill"
+                              style={{ width: `${(prob * 100)}%` }}
+                            ></div>
+                          </div>
+                          <span className="probability-value">{(prob * 100).toFixed(1)}%</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            {originalImage && scaledImage && (
-              <div className="image-comparison">
-                <div className="image-container">
-                  <h3>Original Drawing</h3>
-                  <img src={originalImage} alt="Original drawing" className="comparison-image" />
-                </div>
-                <div className="image-container">
-                  <h3>Model Input (28x28)</h3>
-                  <img src={scaledImage} alt="Scaled input" className="comparison-image scaled" />
-                </div>
+                  </div>
+                )}
+                
+                {originalImage && scaledImage && (
+                  <div className="image-comparison">
+                    <div className="image-container">
+                      <h3>Original Drawing</h3>
+                      <img src={originalImage} alt="Original drawing" className="comparison-image" />
+                    </div>
+                    <div className="image-container">
+                      <h3>Model Input (28x28)</h3>
+                      <img src={scaledImage} alt="Scaled input" className="comparison-image scaled" />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
-        )}
+        </div>
       </main>
     </div>
   );
