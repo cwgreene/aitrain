@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import DrawingCanvas from './components/DrawingCanvas.tsx';
+import SampleButtons from './components/SampleButtons.tsx';
 import './App.css';
 
 const App: React.FC = () => {
@@ -9,6 +10,7 @@ const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [scaledImage, setScaledImage] = useState<string | null>(null);
   const [originalImage, setOriginalImage] = useState<string | null>(null);
+  const [sampleImageData, setSampleImageData] = useState<string | null>(null);
 
   const handleSubmit = async (imageData: string) => {
     setLoading(true);
@@ -42,6 +44,16 @@ const App: React.FC = () => {
     }
   };
 
+  const handleSampleSelect = (imageData: string) => {
+    setSampleImageData(imageData);
+    // Clear previous results when selecting a new sample
+    setResult(null);
+    setProbabilities(null);
+    setScaledImage(null);
+    setOriginalImage(null);
+    setError(null);
+  };
+
   return (
     <div className="App">
       <header className="App-header">
@@ -50,7 +62,8 @@ const App: React.FC = () => {
       </header>
       
       <main className="App-main">
-        <DrawingCanvas onSubmit={handleSubmit} />
+        <SampleButtons onSampleSelect={handleSampleSelect} />
+        <DrawingCanvas onSubmit={handleSubmit} externalImageData={sampleImageData} />
         
         {loading && (
           <div className="loading">
