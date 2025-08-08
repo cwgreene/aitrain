@@ -140,8 +140,8 @@ def main():
     model = CNN(jax.random.PRNGKey(0))
     model = train(model, trainloader, testloader, optim, STEPS, PRINT_EVERY)
     print("Sucessfully trained!")
-    eqx.tree_serialise_leaves("model_trained.eqx", model)
-    print("Model saved to model_trained.eqx")
+    eqx.tree_serialise_leaves("trained_models/model_trained.eqx", model)
+    print("Model saved to trained_models/model_trained.eqx")
     eqx.clear_caches() 
 
 if __name__ == "__main__":

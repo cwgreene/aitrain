@@ -26,7 +26,7 @@ def load_model():
     global model
     try:
         # Try to load pre-trained model
-        model = eqx.tree_deserialise_leaves("../model_trained.eqx", CNN(jax.random.PRNGKey(0)))
+        model = eqx.tree_deserialise_leaves("../model/trained_models/model_trained.eqx", CNN(jax.random.PRNGKey(0)))
         print("Loaded pre-trained model")
     except:
         # If no saved model, create a new one (you'd need to train it)
