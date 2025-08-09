@@ -25,9 +25,11 @@ class CNN(eqx.Module):
         ]
 
     def __call__(self, x: Float[Array, "1 28 28"]) -> Float[Array, "10"]:
+        activations = []
         for layer in self.layers:
             x = layer(x)
-        return x
+            activations.append(x)
+        return x, activations
 
 
 def cross_entropy(
@@ -48,7 +50,7 @@ def loss(
     #
     # Therefore, we have to use jax.vmap, which in this case maps our model over the
     # leading (batch) axis.
-    pred_y = jax.vmap(model)(x)
+    pred_y, _ = jax.vmap(model)(x)
     return cross_entropy(y, pred_y)
 
 
@@ -59,6 +61,6 @@ def compute_accuracy(
     """This function takes as input the current model
     and computes the average accuracy on a batch.
     """
-    pred_y = jax.vmap(model)(x)
+    pred_y,_ = jax.vmap(model)(x)
     pred_y = jnp.argmax(pred_y, axis=1)
     return jnp.mean(y == pred_y)

@@ -100,7 +100,8 @@ def predict():
         image_jax = jnp.array(image_array)
         
         # Make prediction
-        prediction_logits = model(image_jax)
+        prediction_logits, activations = model(image_jax)
+        print(f"activations",sum(a.nbytes for a in activations))
         print(f"Prediction logits: {prediction_logits}")
         predicted_digit = int(jnp.argmax(prediction_logits))
         print(f"Predicted digit: {predicted_digit}")
