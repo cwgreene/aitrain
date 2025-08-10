@@ -24,12 +24,13 @@ class CNN(eqx.Module):
             jax.nn.log_softmax,
         ]
 
-    def __call__(self, x: Float[Array, "1 28 28"]) -> Float[Array, "10"]:
-        activations = []
+    def __call__(self, x: Float[Array, "1 28 28"], activations=False) -> Float[Array, "10"]:
+        layer_activations = []
         for layer in self.layers:
             x = layer(x)
-            activations.append(x)
-        return x, activations
+            if activations:
+                layer_activations.append(x)
+        return x, layer_activations
 
 
 def cross_entropy(

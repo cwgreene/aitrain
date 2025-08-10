@@ -77,7 +77,7 @@ def preprocess_image(image_data: str) -> tuple[np.ndarray, str]:
     
     return image_array, scaled_image_data_url
 
-@app.route('/predict', methods=['POST', 'OPTIONS'])
+@app.route('/api/predict', methods=['POST', 'OPTIONS'])
 def predict():
     # Handle OPTIONS preflight request
     if request.method == 'OPTIONS':
@@ -100,7 +100,7 @@ def predict():
         image_jax = jnp.array(image_array)
         
         # Make prediction
-        prediction_logits, activations = model(image_jax)
+        prediction_logits, activations = model(image_jax, activations=True)
         print(f"activations",sum(a.nbytes for a in activations))
         print(f"Prediction logits: {prediction_logits}")
         predicted_digit = int(jnp.argmax(prediction_logits))
@@ -130,4 +130,4 @@ if __name__ == '__main__':
     print("Loading model...")
     load_model()
     print("Starting Flask server...")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='127.0.0.1', port=5000, debug=True)

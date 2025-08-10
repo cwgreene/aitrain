@@ -137,7 +137,7 @@ def main():
     #images = load_idx_images("./data/train-images-idx3-ubyte")
     #labels = load_idx_labels("./data/train-labels-idx1-ubyte")
     optim = optax.adamw(LEARNING_RATE)
-    model = CNN(jax.random.PRNGKey(0))
+    model = CNN(jax.random.PRNGKey(0), activations=[])
     model = train(model, trainloader, testloader, optim, STEPS, PRINT_EVERY)
     print("Sucessfully trained!")
     eqx.tree_serialise_leaves("trained_models/model_trained.eqx", model)

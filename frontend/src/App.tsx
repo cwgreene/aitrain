@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import DrawingCanvas from './components/DrawingCanvas.tsx';
 import SampleButtons from './components/SampleButtons.tsx';
 import './App.css';
+import ProbabilitiesDisplay from './components/ProbabilitiesDisplay.tsx';
 
 const App: React.FC = () => {
   const [result, setResult] = useState<string | null>(null);
@@ -21,7 +22,7 @@ const App: React.FC = () => {
     setOriginalImage(imageData);
 
     try {
-      const response = await fetch('http://shardblade:5000/predict', {
+      const response = await fetch('/api/predict', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -86,25 +87,7 @@ const App: React.FC = () => {
               <div className="result">
                 <h2>Prediction: {result}</h2>
                 
-                {probabilities && (
-                  <div className="probabilities">
-                    <h3>All Digit Probabilities:</h3>
-                    <div className="probability-bars">
-                      {probabilities.map((prob, index) => (
-                        <div key={index} className="probability-item">
-                          <span className="digit-label">{index}:</span>
-                          <div className="probability-bar">
-                            <div 
-                              className="probability-fill"
-                              style={{ width: `${(prob * 100)}%` }}
-                            ></div>
-                          </div>
-                          <span className="probability-value">{(prob * 100).toFixed(1)}%</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {probabilities && <ProbabilitiesDisplay probabilities={probabilities} />}
                 
                 {originalImage && scaledImage && (
                   <div className="image-comparison">
