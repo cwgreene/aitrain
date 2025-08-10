@@ -56,13 +56,7 @@ const PredictScreen: React.FC = () => {
   };
 
   return (
-    <div className="App">
-      <header className="App-header">
-        <h1>MNIST Digit Recognition</h1>
-        <p>Draw a digit in the canvas below and click submit to get a prediction!</p>
-      </header>
-      
-      <main className="App-main">
+    <main className="App-main">
         <SampleButtons onSampleSelect={handleSampleSelect} />
         
         <div className="main-content">
@@ -106,7 +100,6 @@ const PredictScreen: React.FC = () => {
           </div>
         </div>
       </main>
-    </div>
   );
 };
 
