@@ -16,6 +16,7 @@ import equinox as eqx
 # Add model directory to path
 sys.path.append(str(Path(__file__).parent.parent / 'model'))
 from cnn_model import CNN
+from database import record_image_submission
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for React frontend
@@ -80,8 +81,8 @@ def preprocess_image(image_data: str) -> tuple[np.ndarray, str]:
     
     return image_array, scaled_image_data_url
 
-def save_image_to_dataset(image_array: np.ndarray, label: int) -> str:
-    """Save the processed image to the MNIST_web dataset"""
+def create_image_filepath(label: int) -> Path:
+    """Create a unique filepath for saving an image to the dataset"""
     # Create data directory path
     data_dir = Path(__file__).parent.parent / 'data' / 'MNIST_web' / str(label)
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -90,6 +91,11 @@ def save_image_to_dataset(image_array: np.ndarray, label: int) -> str:
     unique_id = str(uuid.uuid4())
     filename = f"web_{unique_id}.png"
     filepath = data_dir / filename
+    
+    return filepath
+
+def save_image_to_dataset(image_array: np.ndarray, filepath: Path) -> str:
+    """Save the processed image to the specified filepath"""
     
     # Convert array back to image format (remove channel dimension and denormalize)
     # image_array is (1, 28, 28) and normalized to [-1, 1]
@@ -184,9 +190,13 @@ def submit_labeled():
         # Preprocess the image
         image_array, scaled_image_url = preprocess_image(data['image'])
         
-        # Save the image to the MNIST_web dataset
-        saved_path = save_image_to_dataset(image_array, label)
-        print(f"Saved labeled image: label={label}, path={saved_path}")
+        # Create filepath and save the image to the MNIST_web dataset
+        filepath = create_image_filepath(label)
+        saved_path = save_image_to_dataset(image_array, filepath)
+        
+        # Record the submission in the database
+        submission_id = record_image_submission(saved_path, label)
+        print(f"Saved labeled image: label={label}, path={saved_path}, submission_id={submission_id}")
         
         return jsonify({
             'status': 'success',
