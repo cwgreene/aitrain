@@ -16,7 +16,7 @@ import equinox as eqx
 # Add model directory to path
 sys.path.append(str(Path(__file__).parent.parent / 'model'))
 from cnn_model import CNN
-from database import record_image_submission
+from database import record_image_submission, get_submissions
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for React frontend
@@ -113,6 +113,56 @@ def save_image_to_dataset(image_array: np.ndarray, filepath: Path) -> str:
     image.save(filepath)
     
     return str(filepath)
+
+def image_file_to_base64(filepath: str) -> str:
+    """Convert an image file to base64 data URL"""
+    try:
+        with open(filepath, 'rb') as image_file:
+            image_data = image_file.read()
+            base64_data = base64.b64encode(image_data).decode()
+            return f"data:image/png;base64,{base64_data}"
+    except Exception as e:
+        print(f"Error converting image {filepath} to base64: {e}")
+        return None
+
+@app.route('/api/submissions', methods=['GET', 'OPTIONS'])
+def get_all_submissions():
+    """Retrieve all image submissions from the database with base64 encoded images"""
+    # Handle OPTIONS preflight request
+    if request.method == 'OPTIONS':
+        response = jsonify({})
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type')
+        response.headers.add('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        return response
+    
+    try:
+        # Get all submissions from database
+        submissions = get_submissions()
+        
+        # Convert to JSON format with base64 images
+        result = []
+        for submission in submissions:
+            # Convert image file to base64
+            image_base64 = image_file_to_base64(submission.filepath)
+            
+            submission_data = {
+                'id': submission.id,
+                'submission_date': submission.submission_date.isoformat(),
+                'label': submission.label,
+                'created_at': submission.created_at.isoformat(),
+                'image_base64': image_base64
+            }
+            result.append(submission_data)
+        
+        return jsonify({
+            'submissions': result,
+            'total': len(result)
+        })
+    
+    except Exception as e:
+        print(f"Error retrieving submissions: {e}")
+        return jsonify({'error': f'Failed to retrieve submissions: {str(e)}'}), 500
 
 @app.route('/api/predict', methods=['POST', 'OPTIONS'])
 def predict():

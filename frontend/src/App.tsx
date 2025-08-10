@@ -1,22 +1,37 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { useState } from 'react';
 import PredictScreen from './PredictScreen';
 import SubmissionsScreen from './SubmissionsScreen';
 import './App.css';
 
+type TabType = 'predict' | 'submissions';
+
 const App: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<TabType>('predict');
+
   return (
     <div className="App">
       <header className="App-header">
         <h1>MNIST Digit Recognition</h1>
         <p>Draw a digit in the canvas below and click submit to get a prediction!</p>
       </header>
-      <Router>
-        <Routes>
-          <Route path="/" element={<PredictScreen />} />
-          <Route path="/submissions" element={<SubmissionsScreen />} />
-        </Routes>
-      </Router>
+      
+      <nav className="tab-bar">
+        <button
+          className={`tab-button ${activeTab === 'predict' ? 'active' : ''}`}
+          onClick={() => setActiveTab('predict')}
+        >
+          Predict
+        </button>
+        <button
+          className={`tab-button ${activeTab === 'submissions' ? 'active' : ''}`}
+          onClick={() => setActiveTab('submissions')}
+        >
+          Submissions
+        </button>
+      </nav>
+
+      {activeTab === 'predict' && <PredictScreen />}
+      {activeTab === 'submissions' && <SubmissionsScreen />}
     </div>
   );
 };
