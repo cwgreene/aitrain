@@ -1,5 +1,8 @@
 import struct
 import numpy as np
+import os
+from pathlib import Path
+from PIL import Image
 
 from jaxtyping import Array, Float, Int, PyTree  # https://github.com/google/jaxtyping
 
@@ -32,6 +35,87 @@ def load_idx_labels(filename):
         data = np.frombuffer(f.read(), dtype=np.uint8)
         return jnp.array(data)  # Convert to JAX array
 
+def load_mnist_web_dataset(data_dir="../data/MNIST_web"):
+    """Load all images from MNIST_web directory structure"""
+    images = []
+    labels = []
+    
+    data_path = Path(data_dir)
+    if not data_path.exists():
+        print(f"MNIST_web directory not found at {data_path}")
+        return jnp.array([]), jnp.array([])
+    
+    for digit_dir in range(10):
+        digit_path = data_path / str(digit_dir)
+        if not digit_path.exists():
+            continue
+            
+        png_files = list(digit_path.glob("*.png"))
+        print(f"Found {len(png_files)} images for digit {digit_dir}")
+        
+        for png_file in png_files:
+            try:
+                # Load image
+                image = Image.open(png_file)
+                image = image.convert('L')  # Ensure grayscale
+                
+                # Convert to numpy array
+                img_array = np.array(image)
+                
+                # Normalize to match original MNIST preprocessing: [0, 255] -> [-1, 1]
+                img_array = (img_array / 255.0 - 0.5) / 0.5
+                
+                # Add to lists
+                images.append(img_array)
+                labels.append(digit_dir)
+                
+            except Exception as e:
+                print(f"Error loading {png_file}: {e}")
+                continue
+    
+    if len(images) == 0:
+        print("No MNIST_web images found")
+        return jnp.array([]), jnp.array([])
+    
+    # Convert to JAX arrays with proper shape
+    images = jnp.array(images)  # Shape: (N, 28, 28)
+    labels = jnp.array(labels)  # Shape: (N,)
+    
+    print(f"Loaded {len(images)} MNIST_web images")
+    return images, labels
+
+class CombinedMNISTDataset(torch.utils.data.Dataset):
+    """Custom dataset that combines original MNIST with MNIST_web images"""
+    
+    def __init__(self, original_dataset, web_images, web_labels, transform=None):
+        self.original_dataset = original_dataset
+        self.web_images = web_images
+        self.web_labels = web_labels
+        self.transform = transform
+        self.web_start_idx = len(original_dataset)
+        
+    def __len__(self):
+        return len(self.original_dataset) + len(self.web_images)
+    
+    def __getitem__(self, idx):
+        if idx < self.web_start_idx:
+            # Get from original MNIST dataset
+            return self.original_dataset[idx]
+        else:
+            # Get from web dataset
+            web_idx = idx - self.web_start_idx
+            image = self.web_images[web_idx]  # Already normalized to [-1, 1]
+            label = self.web_labels[web_idx]
+            
+            # Add channel dimension to match original MNIST format: (28, 28) -> (1, 28, 28)
+            image = image[None, ...]  # Add channel dimension
+            
+            # Convert to torch tensors
+            image = torch.tensor(np.array(image), dtype=torch.float32)
+            label = torch.tensor(int(label), dtype=torch.long)
+            
+            return image, label
+
 # Hyperparameters
 BATCH_SIZE = 64
 LEARNING_RATE = 3e-4
@@ -48,7 +132,7 @@ normalise_data = torchvision.transforms.Compose(
         torchvision.transforms.Normalize((0.5,), (0.5,)),
     ]
 )
-train_dataset = torchvision.datasets.MNIST(
+original_train_dataset = torchvision.datasets.MNIST(
     "MNIST",
     train=True,
     download=True,
@@ -60,8 +144,21 @@ test_dataset = torchvision.datasets.MNIST(
     download=True,
     transform=normalise_data,
 )
+
+# Load MNIST_web data and combine with original dataset
+web_images, web_labels = load_mnist_web_dataset()
+if len(web_images) > 0:
+    combined_train_dataset = CombinedMNISTDataset(
+        original_train_dataset, web_images, web_labels
+    )
+    print(f"Combined dataset size: {len(combined_train_dataset)} "
+          f"(Original: {len(original_train_dataset)}, Web: {len(web_images)})")
+else:
+    combined_train_dataset = original_train_dataset
+    print(f"No web images found, using original dataset only: {len(original_train_dataset)}")
+
 trainloader = torch.utils.data.DataLoader(
-    train_dataset, batch_size=BATCH_SIZE, shuffle=True
+    combined_train_dataset, batch_size=BATCH_SIZE, shuffle=True
 )
 testloader = torch.utils.data.DataLoader(
     test_dataset, batch_size=BATCH_SIZE, shuffle=True
@@ -137,7 +234,7 @@ def main():
     #images = load_idx_images("./data/train-images-idx3-ubyte")
     #labels = load_idx_labels("./data/train-labels-idx1-ubyte")
     optim = optax.adamw(LEARNING_RATE)
-    model = CNN(jax.random.PRNGKey(0), activations=[])
+    model = CNN(jax.random.PRNGKey(0))
     model = train(model, trainloader, testloader, optim, STEPS, PRINT_EVERY)
     print("Sucessfully trained!")
     eqx.tree_serialise_leaves("trained_models/model_trained.eqx", model)

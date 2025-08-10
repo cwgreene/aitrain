@@ -1,6 +1,9 @@
 import base64
 import io
 import sys
+import os
+import time
+import uuid
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -76,6 +79,34 @@ def preprocess_image(image_data: str) -> tuple[np.ndarray, str]:
     print(f"Final shape: {image_array.shape}")
     
     return image_array, scaled_image_data_url
+
+def save_image_to_dataset(image_array: np.ndarray, label: int) -> str:
+    """Save the processed image to the MNIST_web dataset"""
+    # Create data directory path
+    data_dir = Path(__file__).parent.parent / 'data' / 'MNIST_web' / str(label)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Generate unique filename with UUID
+    unique_id = str(uuid.uuid4())
+    filename = f"web_{unique_id}.png"
+    filepath = data_dir / filename
+    
+    # Convert array back to image format (remove channel dimension and denormalize)
+    # image_array is (1, 28, 28) and normalized to [-1, 1]
+    img_data = image_array[0]  # Remove channel dimension: (28, 28)
+    
+    # Denormalize from [-1, 1] to [0, 255]
+    img_data = (img_data * 0.5 + 0.5) * 255
+    img_data = np.clip(img_data, 0, 255).astype(np.uint8)
+    
+    # Since we inverted the image during preprocessing, invert it back for storage
+    img_data = 255 - img_data
+    
+    # Save as PNG
+    image = Image.fromarray(img_data, mode='L')
+    image.save(filepath)
+    
+    return str(filepath)
 
 @app.route('/api/predict', methods=['POST', 'OPTIONS'])
 def predict():
@@ -153,17 +184,14 @@ def submit_labeled():
         # Preprocess the image
         image_array, scaled_image_url = preprocess_image(data['image'])
         
-        # Store the labeled data (for now, just log it - in production you'd save to database)
-        print(f"Received labeled image: label={label}")
-        
-        # Here you could save the data to a file or database for future training
-        # For example: save image_array and label to a training dataset
+        # Save the image to the MNIST_web dataset
+        saved_path = save_image_to_dataset(image_array, label)
+        print(f"Saved labeled image: label={label}, path={saved_path}")
         
         return jsonify({
             'status': 'success',
-            'message': 'Labeled image received successfully',
-            'label': label,
-            'scaled_image': scaled_image_url
+            'message': 'Labeled image saved to training dataset',
+            'label': label
         })
     
     except Exception as e:
