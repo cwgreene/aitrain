@@ -87,7 +87,7 @@ const App: React.FC = () => {
               <div className="result">
                 <h2>Prediction: {result}</h2>
                 
-                {probabilities && <ProbabilitiesDisplay probabilities={probabilities} />}
+                {probabilities && <ProbabilitiesDisplay probabilities={probabilities} originalImage={originalImage} />}
                 
                 {originalImage && scaledImage && (
                   <div className="image-comparison">
