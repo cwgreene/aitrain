@@ -122,6 +122,54 @@ def predict():
         print(f"Error during prediction: {e}")
         return jsonify({'error': f'Prediction failed: {str(e)}'}), 500
 
+@app.route('/api/submit-labeled', methods=['POST', 'OPTIONS'])
+def submit_labeled():
+    """Accept a labeled image and its digit classification for training purposes"""
+    # Handle OPTIONS preflight request
+    if request.method == 'OPTIONS':
+        response = jsonify({})
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type')
+        response.headers.add('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        return response
+    
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        if 'image' not in data:
+            return jsonify({'error': 'No image data provided'}), 400
+        if 'label' not in data:
+            return jsonify({'error': 'No label provided'}), 400
+        
+        # Validate label is valid digit (0-9)
+        try:
+            label = int(data['label'])
+            if label < 0 or label > 9:
+                return jsonify({'error': 'Label must be a digit between 0 and 9'}), 400
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Label must be a valid integer'}), 400
+        
+        # Preprocess the image
+        image_array, scaled_image_url = preprocess_image(data['image'])
+        
+        # Store the labeled data (for now, just log it - in production you'd save to database)
+        print(f"Received labeled image: label={label}")
+        
+        # Here you could save the data to a file or database for future training
+        # For example: save image_array and label to a training dataset
+        
+        return jsonify({
+            'status': 'success',
+            'message': 'Labeled image received successfully',
+            'label': label,
+            'scaled_image': scaled_image_url
+        })
+    
+    except Exception as e:
+        print(f"Error processing labeled image: {e}")
+        return jsonify({'error': f'Failed to process labeled image: {str(e)}'}), 500
+
 @app.route('/health', methods=['GET'])
 def health_check():
     return jsonify({'status': 'healthy', 'model_loaded': model is not None})
