@@ -1,12 +1,7 @@
-import base64
-import io
 import sys
 import os
 import time
-import uuid
 from pathlib import Path
-import numpy as np
-from PIL import Image
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import jax
@@ -16,114 +11,85 @@ import equinox as eqx
 # Add model directory to path
 sys.path.append(str(Path(__file__).parent.parent / 'model'))
 from cnn_model import CNN
-from database import record_image_submission, get_submissions
+from database import record_image_submission, get_submissions, ModelPath, get_model_paths
+from image_processing import preprocess_image, create_image_filepath, save_image_to_dataset, image_file_to_base64
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for React frontend
 
 
-# Global model variable
-model = None
+# Global models list: [(model, model_info), ...]
+models = []
 
-def load_model():
-    """Load or train the model"""
-    global model
+def load_model_by_id(model_id: int = None):
+    """Load a specific model by ID and add it to the models list"""
+    global models
+    
+    # If model_id is None, load default model
+    if model_id is None:
+        try:
+            model = eqx.tree_deserialise_leaves("../model/trained_models/model_trained.eqx", CNN(jax.random.PRNGKey(0)))
+            print("Loaded default pre-trained model")
+            # Create a dummy model info for the default model
+            class DefaultModelInfo:
+                id = 0
+                name = "default"
+                path = "../model/trained_models/model_trained.eqx"
+                description = "Default model"
+            model_info = DefaultModelInfo()
+            models.append((model, model_info))
+            return model, model_info
+        except Exception as e:
+            print(f"No saved model found, creating new model (untrained): {e}")
+            model = CNN(jax.random.PRNGKey(0))
+            class DefaultModelInfo:
+                id = 0
+                name = "default"
+                path = "../model/trained_models/model_trained.eqx"
+                description = "Default model (untrained)"
+            model_info = DefaultModelInfo()
+            models.append((model, model_info))
+            return model, model_info
+    else:
+        # Find model info by ID
+        all_models = get_model_paths()
+        model_info = next((m for m in all_models if m.id == model_id), None)
+        if not model_info:
+            raise ValueError(f"Model with ID {model_id} not found")
+    
+    # Check if model is already loaded
+    for loaded_model, loaded_info in models:
+        if loaded_info.id == model_info.id:
+            print(f"Model {model_info.name} (ID: {model_info.id}) already loaded")
+            return loaded_model, loaded_info
+    
+    # Load the model from the specified path
     try:
-        # Try to load pre-trained model
-        model = eqx.tree_deserialise_leaves("../model/trained_models/model_trained.eqx", CNN(jax.random.PRNGKey(0)))
-        print("Loaded pre-trained model")
-    except:
-        # If no saved model, create a new one (you'd need to train it)
-        print("No saved model found, creating new model (untrained)")
-        model = CNN(jax.random.PRNGKey(0))
-
-def preprocess_image(image_data: str) -> tuple[np.ndarray, str]:
-    """Convert base64 image to 28x28 grayscale array and return both array and scaled image as base64"""
-    # Remove data URL prefix
-    if image_data.startswith('data:image'):
-        image_data = image_data.split(',')[1]
-    
-    # Decode base64
-    image_bytes = base64.b64decode(image_data)
-    
-    # Open with PIL
-    image = Image.open(io.BytesIO(image_bytes))
-    print(image)
-    
-    # Convert to grayscale
-    image = image.convert('L')
-    
-    # Resize to 28x28
-    image_28x28 = image.resize((28, 28), Image.Resampling.LANCZOS)
-    
-    # Convert scaled image to base64 for frontend display
-    scaled_image_buffer = io.BytesIO()
-    image_28x28.save(scaled_image_buffer, format='PNG')
-    scaled_image_base64 = base64.b64encode(scaled_image_buffer.getvalue()).decode()
-    scaled_image_data_url = f"data:image/png;base64,{scaled_image_base64}"
-    
-    # Convert to numpy array and normalize
-    image_array = np.array(image_28x28)
-    print(f"Original image stats: min={image_array.min()}, max={image_array.max()}, mean={image_array.mean():.3f}")
-    
-    # Check if inversion is needed - try both ways
-    # For debugging: try without inversion first
-    image_array = 255 - image_array
-    print(image_array)
-    
-    # Normalize to [-1, 1] (same as training)
-    image_array = (image_array / 255.0 - 0.5) / 0.5
-    print(f"Normalized image stats: min={image_array.min():.3f}, max={image_array.max():.3f}, mean={image_array.mean():.3f}")
-    
-    # Add channel dimension: (28, 28) -> (1, 28, 28)
-    image_array = image_array[np.newaxis, ...]
-    print(f"Final shape: {image_array.shape}")
-    
-    return image_array, scaled_image_data_url
-
-def create_image_filepath(label: int) -> Path:
-    """Create a unique filepath for saving an image to the dataset"""
-    # Create data directory path
-    data_dir = Path(__file__).parent.parent / 'data' / 'MNIST_web' / str(label)
-    data_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Generate unique filename with UUID
-    unique_id = str(uuid.uuid4())
-    filename = f"web_{unique_id}.png"
-    filepath = data_dir / filename
-    
-    return filepath
-
-def save_image_to_dataset(image_array: np.ndarray, filepath: Path) -> str:
-    """Save the processed image to the specified filepath"""
-    
-    # Convert array back to image format (remove channel dimension and denormalize)
-    # image_array is (1, 28, 28) and normalized to [-1, 1]
-    img_data = image_array[0]  # Remove channel dimension: (28, 28)
-    
-    # Denormalize from [-1, 1] to [0, 255]
-    img_data = (img_data * 0.5 + 0.5) * 255
-    img_data = np.clip(img_data, 0, 255).astype(np.uint8)
-    
-    # Since we inverted the image during preprocessing, invert it back for storage
-    img_data = 255 - img_data
-    
-    # Save as PNG
-    image = Image.fromarray(img_data, mode='L')
-    image.save(filepath)
-    
-    return str(filepath)
-
-def image_file_to_base64(filepath: str) -> str:
-    """Convert an image file to base64 data URL"""
-    try:
-        with open(filepath, 'rb') as image_file:
-            image_data = image_file.read()
-            base64_data = base64.b64encode(image_data).decode()
-            return f"data:image/png;base64,{base64_data}"
+        model = eqx.tree_deserialise_leaves(model_info.path, CNN(jax.random.PRNGKey(0)))
+        models.append((model, model_info))
+        print(f"Loaded model: {model_info.name} (ID: {model_info.id}) from {model_info.path}")
+        return model, model_info
     except Exception as e:
-        print(f"Error converting image {filepath} to base64: {e}")
-        return None
+        print(f"Failed to load model {model_info.name}: {e}")
+        raise
+
+def get_model_by_id(model_id: int):
+    """Get a loaded model by ID, loading it if necessary"""
+    # First check if model is already loaded
+    for model, model_info in models:
+        if model_info.id == model_id:
+            return model, model_info
+    
+    # If not loaded, load it
+    return load_model_by_id(model_id)
+
+def load_default_model():
+    """Load the default model on startup"""
+    try:
+        load_model_by_id()
+        print("Default model loaded successfully")
+    except Exception as e:
+        print(f"Failed to load default model: {e}")
 
 @app.route('/api/submissions', methods=['GET', 'OPTIONS'])
 def get_all_submissions():
@@ -180,6 +146,21 @@ def predict():
         if 'image' not in data:
             return jsonify({'error': 'No image data provided'}), 400
         
+        # Get model ID from request (optional, defaults to first loaded model)
+        model_id = data.get('model_id')
+        
+        # Get the appropriate model
+        if model_id is not None:
+            try:
+                model, model_info = get_model_by_id(model_id)
+            except Exception as e:
+                return jsonify({'error': f'Failed to load model {model_id}: {str(e)}'}), 400
+        else:
+            # Use first available model if no specific model requested
+            if not models:
+                return jsonify({'error': 'No models loaded'}), 500
+            model, model_info = models[0]
+        
         # Preprocess the image
         image_array, scaled_image_url = preprocess_image(data['image'])
         
@@ -202,7 +183,9 @@ def predict():
             'prediction': predicted_digit,
             'confidence': confidence,
             'probabilities': probabilities.tolist(),
-            'scaled_image': scaled_image_url
+            'scaled_image': scaled_image_url,
+            'model_id': model_info.id,
+            'model_name': model_info.name
         })
     
     except Exception as e:
@@ -260,10 +243,14 @@ def submit_labeled():
 
 @app.route('/health', methods=['GET'])
 def health_check():
-    return jsonify({'status': 'healthy', 'model_loaded': model is not None})
+    return jsonify({
+        'status': 'healthy', 
+        'models_loaded': len(models),
+        'loaded_models': [{'id': info.id, 'name': info.name} for _, info in models]
+    })
 
 if __name__ == '__main__':
-    print("Loading model...")
-    load_model()
+    print("Loading default model...")
+    load_default_model()
     print("Starting Flask server...")
     app.run(host='127.0.0.1', port=5000, debug=True)
