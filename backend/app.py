@@ -241,6 +241,44 @@ def submit_labeled():
         print(f"Error processing labeled image: {e}")
         return jsonify({'error': f'Failed to process labeled image: {str(e)}'}), 500
 
+@app.route('/api/models', methods=['GET', 'OPTIONS'])
+def get_available_models():
+    """Get list of all available models from database"""
+    # Handle OPTIONS preflight request
+    if request.method == 'OPTIONS':
+        response = jsonify({})
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type')
+        response.headers.add('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        return response
+    
+    try:
+        # Get all models from database
+        all_models = get_model_paths()
+        
+        # Convert to JSON format
+        models_data = []
+        for model_info in all_models:
+            model_data = {
+                'id': model_info.id,
+                'name': model_info.name,
+                'path': model_info.path,
+                'description': model_info.description,
+                'is_active': model_info.is_active,
+                'created_at': model_info.created_at.isoformat(),
+                'updated_at': model_info.updated_at.isoformat()
+            }
+            models_data.append(model_data)
+        
+        return jsonify({
+            'models': models_data,
+            'total': len(models_data)
+        })
+    
+    except Exception as e:
+        print(f"Error retrieving models: {e}")
+        return jsonify({'error': f'Failed to retrieve models: {str(e)}'}), 500
+
 @app.route('/health', methods=['GET'])
 def health_check():
     return jsonify({

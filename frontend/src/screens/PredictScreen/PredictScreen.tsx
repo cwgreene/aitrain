@@ -1,8 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DrawingCanvas from '@/components/DrawingCanvas';
 import SampleButtons from '@/components/SampleButtons';
 import './PredictScreen.css';
 import ProbabilitiesDisplay from '@/components/ProbabilitiesDisplay';
+
+interface Model {
+  id: number;
+  name: string;
+  path: string;
+  description: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface ModelsResponse {
+  models: Model[];
+  total: number;
+}
 
 const PredictScreen: React.FC = () => {
   const [result, setResult] = useState<string | null>(null);
@@ -12,6 +27,39 @@ const PredictScreen: React.FC = () => {
   const [scaledImage, setScaledImage] = useState<string | null>(null);
   const [originalImage, setOriginalImage] = useState<string | null>(null);
   const [sampleImageData, setSampleImageData] = useState<string | null>(null);
+  const [models, setModels] = useState<Model[]>([]);
+  const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
+  const [modelError, setModelError] = useState<string | null>(null);
+  const [usedModelName, setUsedModelName] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchModels();
+  }, []);
+
+  const fetchModels = async () => {
+    try {
+      setModelError(null);
+      
+      const response = await fetch('/api/models');
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data: ModelsResponse = await response.json();
+      setModels(data.models);
+      
+      // Set default selected model to the active one, or first one if none active
+      const activeModel = data.models.find(model => model.is_active);
+      if (activeModel) {
+        setSelectedModelId(activeModel.id);
+      } else if (data.models.length > 0) {
+        setSelectedModelId(data.models[0].id);
+      }
+    } catch (err) {
+      setModelError(err instanceof Error ? err.message : 'Failed to fetch models');
+    }
+  };
 
   const handleSubmit = async (imageData: string) => {
     setLoading(true);
@@ -22,12 +70,17 @@ const PredictScreen: React.FC = () => {
     setOriginalImage(imageData);
 
     try {
+      const requestBody: any = { image: imageData };
+      if (selectedModelId !== null) {
+        requestBody.model_id = selectedModelId;
+      }
+
       const response = await fetch('/api/predict', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ image: imageData }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
@@ -38,6 +91,7 @@ const PredictScreen: React.FC = () => {
       setResult(data.prediction !== undefined ? data.prediction.toString() : 'No prediction received');
       setProbabilities(data.probabilities || null);
       setScaledImage(data.scaled_image || null);
+      setUsedModelName(data.model_name || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -53,11 +107,49 @@ const PredictScreen: React.FC = () => {
     setScaledImage(null);
     setOriginalImage(null);
     setError(null);
+    setUsedModelName(null);
+  };
+
+  const handleModelChange = (modelId: number) => {
+    setSelectedModelId(modelId);
+    // Clear previous results when changing model
+    setResult(null);
+    setProbabilities(null);
+    setScaledImage(null);
+    setOriginalImage(null);
+    setError(null);
+    setUsedModelName(null);
   };
 
   return (
     <main className="App-main">
         <SampleButtons onSampleSelect={handleSampleSelect} />
+        
+        <div className="model-selection">
+          <h3>Select Model</h3>
+          {modelError && (
+            <div className="model-error">
+              <p>Error loading models: {modelError}</p>
+              <button onClick={fetchModels} className="retry-button">Retry</button>
+            </div>
+          )}
+          {!modelError && models.length > 0 && (
+            <select 
+              value={selectedModelId || ''} 
+              onChange={(e) => handleModelChange(Number(e.target.value))}
+              className="model-selector"
+            >
+              {models.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name} {model.is_active ? '(Active)' : ''}
+                </option>
+              ))}
+            </select>
+          )}
+          {!modelError && models.length === 0 && (
+            <p className="no-models">No models available</p>
+          )}
+        </div>
         
         <div className="main-content">
           <div className="input-section">
@@ -80,6 +172,7 @@ const PredictScreen: React.FC = () => {
             {result && (
               <div className="result">
                 <h2>Prediction: {result}</h2>
+                {usedModelName && <p className="model-used">Model used: {usedModelName}</p>}
                 
                 {probabilities && <ProbabilitiesDisplay probabilities={probabilities} originalImage={originalImage} />}
                 

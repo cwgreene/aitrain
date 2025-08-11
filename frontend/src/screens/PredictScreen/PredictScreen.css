@@ -4,7 +4,80 @@
   flex-direction: column;
   align-items: center;
   padding: 40px 20px;
-  gap: 30px;
+  gap: 20px;
+}
+
+.model-selection {
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+}
+
+.model-selection h3 {
+  margin: 0 0 1rem 0;
+  color: #333;
+  font-size: 1.1rem;
+}
+
+.model-selector {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+  background: white;
+  cursor: pointer;
+}
+
+.model-selector:focus {
+  outline: none;
+  border-color: #1976d2;
+  box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+}
+
+.model-error {
+  background: #ffebee;
+  border: 1px solid #ffcdd2;
+  border-radius: 4px;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.model-error p {
+  margin: 0 0 0.5rem 0;
+  color: #c62828;
+  font-size: 0.9rem;
+}
+
+.retry-button {
+  background: #1976d2;
+  color: white;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.retry-button:hover {
+  background: #1565c0;
+}
+
+.no-models {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.model-used {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0.5rem 0 1rem 0;
+  font-style: italic;
 }
 
 .main-content {
