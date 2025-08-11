@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import PredictScreen from './screens/PredictScreen';
 import SubmissionsScreen from './screens/SubmissionsScreen';
+import TrainingScreen from './screens/TrainingScreen';
+import ExploreScreen from './screens/ExploreScreen';
 import './App.css';
 
-type TabType = 'predict' | 'submissions';
+type TabType = 'predict' | 'submissions' | 'training' | 'explore';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('predict');
@@ -28,10 +30,24 @@ const App: React.FC = () => {
         >
           Submissions
         </button>
+        <button
+          className={`tab-button ${activeTab === 'training' ? 'active' : ''}`}
+          onClick={() => setActiveTab('training')}
+        >
+          Training
+        </button>
+        <button
+          className={`tab-button ${activeTab === 'explore' ? 'active' : ''}`}
+          onClick={() => setActiveTab('explore')}
+        >
+          Explore
+        </button>
       </nav>
 
       {activeTab === 'predict' && <PredictScreen />}
       {activeTab === 'submissions' && <SubmissionsScreen />}
+      {activeTab === 'training' && <TrainingScreen />}
+      {activeTab === 'explore' && <ExploreScreen />}
     </div>
   );
 };

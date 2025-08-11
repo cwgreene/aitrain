@@ -1,0 +1,14 @@
+.explore-screen {
+  text-align: center;
+  padding: 2rem;
+}
+
+.explore-screen h2 {
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.explore-screen p {
+  color: #666;
+  font-size: 1.1rem;
+}

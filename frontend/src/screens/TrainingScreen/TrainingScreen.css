@@ -1,0 +1,14 @@
+.training-screen {
+  text-align: center;
+  padding: 2rem;
+}
+
+.training-screen h2 {
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.training-screen p {
+  color: #666;
+  font-size: 1.1rem;
+}
