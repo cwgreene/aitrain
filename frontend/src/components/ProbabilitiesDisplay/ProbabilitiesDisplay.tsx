@@ -1,4 +1,5 @@
 import React from 'react';
+import './ProbabilitiesDisplay.css';
 
 interface ProbabilitiesDisplayProps {
     probabilities: number[] | null;

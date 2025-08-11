@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import DrawingCanvas from './components/DrawingCanvas.tsx';
-import SampleButtons from './components/SampleButtons.tsx';
-import './App.css';
-import ProbabilitiesDisplay from './components/ProbabilitiesDisplay.tsx';
+import DrawingCanvas from '../components/DrawingCanvas';
+import SampleButtons from '../components/SampleButtons';
+import './PredictScreen.css';
+import ProbabilitiesDisplay from '../components/ProbabilitiesDisplay';
 
 const PredictScreen: React.FC = () => {
   const [result, setResult] = useState<string | null>(null);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import PredictScreen from './PredictScreen';
-import SubmissionsScreen from './SubmissionsScreen';
+import PredictScreen from './screens/PredictScreen';
+import SubmissionsScreen from './screens/SubmissionsScreen';
 import './App.css';
 
 type TabType = 'predict' | 'submissions';

@@ -1,5 +1,6 @@
 import React from 'react';
-import sampleData from '../sample_data.json';
+import sampleData from '../../sample_data.json';
+import './SampleButtons.css';
 
 interface SampleButtonsProps {
   onSampleSelect: (imageData: string) => void;

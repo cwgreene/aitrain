@@ -1,0 +1,108 @@
+.probabilities {
+  margin: 20px 0;
+  text-align: left;
+}
+
+.probabilities h3 {
+  margin: 0 0 15px 0;
+  color: #2e7d32;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.probability-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.probability-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.digit-label {
+  font-weight: bold;
+  min-width: 20px;
+  color: #2e7d32;
+}
+
+.probability-bar {
+  flex: 1;
+  height: 20px;
+  background-color: #f0f0f0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #ddd;
+}
+
+.probability-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50, #2e7d32);
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+
+.probability-value {
+  min-width: 50px;
+  text-align: right;
+  font-weight: 500;
+  color: #2e7d32;
+}
+
+.correction-checkbox {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+.correction-checkbox input[type="checkbox"] {
+  display: none;
+}
+
+.correction-checkbox .checkmark {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #2e7d32;
+  border-radius: 3px;
+  display: inline-block;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.correction-checkbox input[type="checkbox"]:checked + .checkmark {
+  background-color: #2e7d32;
+  border-color: #2e7d32;
+}
+
+.correction-checkbox input[type="checkbox"]:checked + .checkmark::after {
+  content: '✓';
+  position: absolute;
+  left: 2px;
+  top: -2px;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.submit-correction-btn {
+  margin-top: 20px;
+  padding: 12px 24px;
+  background-color: #ff6b35;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.submit-correction-btn:hover {
+  background-color: #e55a2b;
+  transform: translateY(-1px);
+}

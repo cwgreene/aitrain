@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import './DrawingCanvas.css';
 
 interface DrawingCanvasProps {
   onSubmit: (imageData: string) => void;
