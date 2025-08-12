@@ -3,3 +3,4 @@ data
 MNIST/
 model_trained.eqx
 __pycache__
+.vscode

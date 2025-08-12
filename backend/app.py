@@ -8,6 +8,9 @@ import jax
 import jax.numpy as jnp
 import equinox as eqx
 
+# Configure JAX memory management
+os.environ['XLA_PYTHON_CLIENT_MEM_FRACTION'] = '0.10'
+
 # Add model directory to path
 sys.path.append(str(Path(__file__).parent.parent / 'model'))
 from cnn_model import CNN

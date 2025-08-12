@@ -1,6 +1,7 @@
 import struct
 import numpy as np
 import os
+import argparse
 from pathlib import Path
 from PIL import Image
 
@@ -12,6 +13,9 @@ import jax.numpy as jnp
 import optax  # https://github.com/deepmind/optax
 import torch  # https://pytorch.org
 import torchvision  # https://pytorch.org
+
+# Configure JAX memory management
+os.environ['XLA_PYTHON_CLIENT_MEM_FRACTION'] = '0.25'
 
 from cnn_model import CNN, loss, compute_accuracy
 
@@ -230,15 +234,69 @@ def train(
             )
     return model
 
+def parse_arguments():
+    """Parse command-line arguments"""
+    parser = argparse.ArgumentParser(description='Train MNIST CNN model')
+    parser.add_argument(
+        '--output', '-o',
+        type=str,
+        default='trained_models/model_trained.eqx',
+        help='Output file path for the trained model (default: trained_models/model_trained.eqx)'
+    )
+    parser.add_argument(
+        '--steps',
+        type=int,
+        default=STEPS,
+        help=f'Number of training steps (default: {STEPS})'
+    )
+    parser.add_argument(
+        '--learning-rate', '--lr',
+        type=float,
+        default=LEARNING_RATE,
+        help=f'Learning rate (default: {LEARNING_RATE})'
+    )
+    parser.add_argument(
+        '--batch-size',
+        type=int,
+        default=BATCH_SIZE,
+        help=f'Batch size (default: {BATCH_SIZE})'
+    )
+    return parser.parse_args()
+
 def main():
-    #images = load_idx_images("./data/train-images-idx3-ubyte")
-    #labels = load_idx_labels("./data/train-labels-idx1-ubyte")
-    optim = optax.adamw(LEARNING_RATE)
+    args = parse_arguments()
+    
+    # Create output directory if it doesn't exist
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Training configuration:")
+    print(f"  Output file: {args.output}")
+    print(f"  Steps: {args.steps}")
+    print(f"  Learning rate: {args.learning_rate}")
+    print(f"  Batch size: {args.batch_size}")
+    print()
+    
+    # Use command-line arguments
+    optim = optax.adamw(args.learning_rate)
     model = CNN(jax.random.PRNGKey(0))
-    model = train(model, trainloader, testloader, optim, STEPS, PRINT_EVERY)
-    print("Sucessfully trained!")
-    eqx.tree_serialise_leaves("trained_models/model_trained.eqx", model)
-    print("Model saved to trained_models/model_trained.eqx")
+    
+    # Update batch size if different from default
+    global trainloader, testloader
+    if args.batch_size != BATCH_SIZE:
+        trainloader = torch.utils.data.DataLoader(
+            combined_train_dataset, batch_size=args.batch_size, shuffle=True
+        )
+        testloader = torch.utils.data.DataLoader(
+            test_dataset, batch_size=args.batch_size, shuffle=True
+        )
+    
+    model = train(model, trainloader, testloader, optim, args.steps, PRINT_EVERY)
+    print("Successfully trained!")
+    
+    # Save model to specified output file
+    eqx.tree_serialise_leaves(args.output, model)
+    print(f"Model saved to {args.output}")
     eqx.clear_caches() 
 
 if __name__ == "__main__":
